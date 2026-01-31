@@ -1,6 +1,6 @@
 import pandas as pd
 
-from constants import MSG_TYPE, PATIENTS_DB_PATH
+from constants import ADMIT_MSG, DISCHARGE_MSG, BLOOD_TEST_MSG, PATIENTS_DB_PATH
 from utils import read_csv, write_to_csv
 
 class MessageParser:
@@ -13,13 +13,13 @@ class MessageParser:
 
         if "MSH" not in parsed_message:
             raise ValueError("MSH segment is missing")
-        message_type = parsed_message["MSH"][9]
+        message_type = parsed_message["MSH"][8] # MSH field numbers are shifted by 1
 
-        if message_type == MSG_TYPE.ADMIT:
-            self.admit_patient(parsed_msg)
-        elif message_type == MSG_TYPE.DISCHARGE:
+        if message_type == ADMIT_MSG:
+            self.admit_patient(parsed_message)
+        elif message_type == DISCHARGE_MSG:
             pass 
-        elif message_type == MSG_TYPE.BLOOD_TEST:
+        elif message_type == BLOOD_TEST_MSG:
             pass
         else:
             raise ValueError("Invalid message type!")
@@ -31,10 +31,8 @@ class MessageParser:
         return parsed_message
 
     def admit_patient(self, parsed_message: dict):
-        # Read the whole csv
-        patients_data = read_csv(PATIENTS_DB_PATH)
 
-        # Create new entry
+        patients_data = read_csv(PATIENTS_DB_PATH)
         new_entry = {
             'mrn': parsed_message['PID'][3],
             'name': parsed_message['PID'][5],
@@ -43,7 +41,6 @@ class MessageParser:
             'admitted': '1'
         }
 
-        # If patient exists update entry, else create a new one
         if new_entry['mrn'] in patients_data['mrn'].values:
             for column in new_entry.keys():
                 patients_data.loc[patients_data['mrn'] == new_entry['mrn'], column] = new_entry[column]

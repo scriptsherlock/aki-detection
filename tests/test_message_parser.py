@@ -92,3 +92,6 @@ def test_patient_discharge(message_parser):
 
 def test_blood_test_result(message_parser):
     pass
+
+def test_message_type(message_parser):
+    pass
