@@ -8,5 +8,7 @@ def read_csv(filepath: str) -> pd.DataFrame:
     return data
 
 def write_to_csv(data: pd.DataFrame, filepath: str) -> None:
-    os.makedirs(os.path.dirname(filepath), exist_ok=True)
+    dirpath = os.path.dirname(filepath)
+    if dirpath:
+        os.makedirs(dirpath, exist_ok=True)
     data.to_csv(filepath, mode='w', header=True, index=False)
