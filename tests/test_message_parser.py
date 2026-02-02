@@ -1,7 +1,8 @@
 import pandas as pd
 import pytest
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 
+from constants import ADMIT_MSG, DISCHARGE_MSG, BLOOD_TEST_MSG, RESULTS_HISTORY_DB_PATH, RESULTS_HISTORY_FIELDS
 from message_parser import MessageParser
 from utils import read_csv, write_to_csv
 
@@ -119,8 +120,67 @@ def test_nonexistent_patient_discharge(mock_write, mock_read, message_parser, mo
     updated_df = mock_write.call_args[0][0]
     assert updated_df.equals(mock_patients_db)
 
-def test_blood_test_result(message_parser):
-    pass
+@patch('message_parser.calculate_age')
+@patch('message_parser.append_csv_row')
+@patch('message_parser.read_csv')
+def test_blood_test_result(mock_read, mock_append, mock_calculate_age, message_parser, mock_patients_db):
+    input_parsed_msg = {
+        'MSH' : ['MSH', '^~\\&', 'SIMULATION', 'SOUTH RIVERSIDE', '', '', '202401201800', '', 'ORU^R01', '', '', '2.5'],
+        'PID' : ['PID', '1', '', '123'],
+        'OBR' : ['OBR', '1', '', '', '', '', '', '202401202243'],
+        'OBX' : ['OBX', '1', 'SN', 'CREATININE', '', '105']
+    }
+    mock_read.return_value = mock_patients_db
+    mock_calculate_age.return_value = 26
+    return_value = message_parser.blood_test_result(input_parsed_msg)
+    mock_append.assert_called_once_with(
+            filepath=RESULTS_HISTORY_DB_PATH, 
+            row={'mrn': '123', 'date': '202401202243', 'result': '105'}, 
+            fieldnames=RESULTS_HISTORY_FIELDS
+        )
+    assert return_value == ('123', 'F', 26)
 
-def test_message_type(message_parser):
-    pass
+@patch('message_parser.append_csv_row')
+@patch('message_parser.read_csv')
+def test_blood_test_result_invalid_patient(mock_read, mock_append, message_parser, mock_patients_db):
+    input_parsed_msg = {
+        'MSH' : ['MSH', '^~\\&', 'SIMULATION', 'SOUTH RIVERSIDE', '', '', '202401201800', '', 'ORU^R01', '', '', '2.5'],
+        'PID' : ['PID', '1', '', '130'],
+        'OBR' : ['OBR', '1', '', '', '', '', '', '202401202243'],
+        'OBX' : ['OBX', '1', 'SN', 'CREATININE', '', '103.4']
+    }
+    mock_read.return_value = mock_patients_db
+
+    with pytest.raises(ValueError):
+        message_parser.blood_test_result(input_parsed_msg)
+
+    mock_append.assert_called_once_with(
+        filepath=RESULTS_HISTORY_DB_PATH, 
+        row={'mrn': '130', 'date': '202401202243', 'result': '103.4'}, 
+        fieldnames=RESULTS_HISTORY_FIELDS
+    )
+
+@pytest.mark.parametrize(
+    "msg_type,expected_method",
+    [
+        (ADMIT_MSG, "admit_patient"),
+        (DISCHARGE_MSG, "discharge_patient"),
+        (BLOOD_TEST_MSG, "blood_test_result"),
+    ]
+)
+def test_run_calls_correct_method(message_parser, msg_type, expected_method):
+    message_parser.parse = MagicMock(return_value={"MSH": [None]*8 + [msg_type]})
+
+    with patch.object(message_parser, expected_method) as mock_method:
+        message_parser.run("dummy message")
+        mock_method.assert_called_once_with(message_parser.parse.return_value)
+
+def test_run_missing_msh(message_parser):
+    message_parser.parse = MagicMock(return_value={})  # no MSH
+    with pytest.raises(ValueError):
+        message_parser.run("dummy message")
+
+def test_run_invalid_message_type(message_parser):
+    message_parser.parse = MagicMock(return_value={"MSH": [None]*8 + ["INVALID"]})
+    with pytest.raises(ValueError):
+        message_parser.run("dummy message")
