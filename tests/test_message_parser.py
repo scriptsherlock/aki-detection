@@ -87,8 +87,37 @@ def test_admit_update_existing_patient(mock_write, mock_read, message_parser, mo
     assert updated_row['admitted'] == '1'
 
 
-def test_patient_discharge(message_parser):
-    pass
+discharge_msg = "MSH|^~\\&|SIMULATION|SOUTH RIVERSIDE|||202401221000||ADT^A03|||2.5\r"
+discharge_msg += "PID|1||478237423\r"
+
+@patch('message_parser.read_csv')
+@patch('message_parser.write_to_csv')
+def test_patient_discharge(mock_write, mock_read, message_parser, mock_patients_db):
+    input_parsed_msg = {
+        'MSH' : ['MSH', '^~\\&', 'SIMULATION', 'SOUTH RIVERSIDE', '', '', '202401201630', '', 'ADT^A03', '', '', '2.5'],
+        'PID' : ['PID', '1', '', '123']
+    }
+    mock_read.return_value = mock_patients_db
+    message_parser.discharge_patient(input_parsed_msg)
+
+    updated_df = mock_write.call_args[0][0]
+    assert len(updated_df) == len(mock_patients_db)
+
+    updated_row = updated_df.loc[updated_df['mrn'] == '123'].iloc[0]
+    assert updated_row['admitted'] == '0'
+
+@patch('message_parser.read_csv')
+@patch('message_parser.write_to_csv')
+def test_nonexistent_patient_discharge(mock_write, mock_read, message_parser, mock_patients_db):
+    input_parsed_msg = {
+        'MSH' : ['MSH', '^~\\&', 'SIMULATION', 'SOUTH RIVERSIDE', '', '', '202401201630', '', 'ADT^A01', '', '', '2.5'],
+        'PID' : ['PID', '1', '', '130', '', 'NEW', '', '19990605', 'M']
+    }
+    mock_read.return_value = mock_patients_db
+    message_parser.discharge_patient(input_parsed_msg)
+
+    updated_df = mock_write.call_args[0][0]
+    assert updated_df.equals(mock_patients_db)
 
 def test_blood_test_result(message_parser):
     pass

@@ -10,7 +10,7 @@ def test_read_csv_no_file():
         read_csv(filepath) 
 
 def test_read_csv_normal():
-    filepath = "./tests/mocks/test_data.csv"
+    filepath = "./tests/mock_data/test_data.csv"
     df = read_csv(filepath)
     assert len(df) == 1
     assert all(dtype == "object" for dtype in df.dtypes)

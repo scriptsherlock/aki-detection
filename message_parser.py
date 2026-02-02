@@ -18,7 +18,7 @@ class MessageParser:
         if message_type == ADMIT_MSG:
             self.admit_patient(parsed_message)
         elif message_type == DISCHARGE_MSG:
-            pass 
+            self.discharge_patient(parsed_message) 
         elif message_type == BLOOD_TEST_MSG:
             pass
         else:
@@ -30,7 +30,7 @@ class MessageParser:
         parsed_message = {s[0]: s for s in segments}
         return parsed_message
 
-    def admit_patient(self, parsed_message: dict):
+    def admit_patient(self, parsed_message: dict) -> None:
 
         patients_data = read_csv(PATIENTS_DB_PATH)
         new_entry = {
@@ -41,16 +41,24 @@ class MessageParser:
             'admitted': '1'
         }
 
+        # Update info of existing patient
         if new_entry['mrn'] in patients_data['mrn'].values:
             for column in new_entry.keys():
                 patients_data.loc[patients_data['mrn'] == new_entry['mrn'], column] = new_entry[column]
+        # Add new patient entry
         else:
             patients_data = pd.concat([patients_data, pd.DataFrame([new_entry])], ignore_index=True)
 
         write_to_csv(patients_data, PATIENTS_DB_PATH)
 
-    def discharge_patient(self, parsed_msg: dict):
-        pass 
+    def discharge_patient(self, parsed_message: dict) -> None:
+        patients_data = read_csv(PATIENTS_DB_PATH)
+        mrn = parsed_message['PID'][3]
+        if mrn not in patients_data['mrn'].values:
+            print(f'Patient with mrn {mrn} does not exist in our records!')
+        else:
+            patients_data.loc[patients_data['mrn'] == mrn, 'admitted'] = '0'
+        write_to_csv(patients_data, PATIENTS_DB_PATH) 
 
-    def blood_test_result(self, parsed_msg: dict):
+    def blood_test_result(self, parsed_message: dict):
         pass
