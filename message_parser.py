@@ -16,14 +16,20 @@ class MessageParser:
             raise ValueError("MSH segment is missing")
         message_type = parsed_message["MSH"][8] # MSH field numbers are shifted by 1
 
+        is_test_result = False 
+        patient = None
+
         if message_type == ADMIT_MSG:
             self.admit_patient(parsed_message)
         elif message_type == DISCHARGE_MSG:
             self.discharge_patient(parsed_message) 
         elif message_type == BLOOD_TEST_MSG:
-            self.blood_test_result(parsed_message)
+            is_test_result = True
+            patient = self.blood_test_result(parsed_message)
         else:
             raise ValueError("Invalid message type!")
+
+        return is_test_result, patient
         
     def parse(self, message: str) -> dict:
         segments = message.split('\r')[:-1]
@@ -79,5 +85,5 @@ class MessageParser:
         patient = patients_data.loc[patients_data['mrn'] == mrn].iloc[0]
         sex = patient['sex']
         age = calculate_age(patient['dob'])
-        return mrn, sex, age
+        return {'mrn': mrn, 'sex': sex, 'age': age}
 

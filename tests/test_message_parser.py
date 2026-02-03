@@ -138,7 +138,7 @@ def test_blood_test_result(mock_read, mock_append, mock_calculate_age, message_p
             row={'mrn': '123', 'date': '202401202243', 'result': '105'}, 
             fieldnames=RESULTS_HISTORY_FIELDS
         )
-    assert return_value == ('123', 'F', 26)
+    assert return_value == {'mrn': '123', 'sex': 'F', 'age': 26}
 
 @patch('message_parser.append_csv_row')
 @patch('message_parser.read_csv')
@@ -172,8 +172,12 @@ def test_run_calls_correct_method(message_parser, msg_type, expected_method):
     message_parser.parse = MagicMock(return_value={"MSH": [None]*8 + [msg_type]})
 
     with patch.object(message_parser, expected_method) as mock_method:
-        message_parser.run("dummy message")
+        is_test_result, _ = message_parser.run("dummy message")
         mock_method.assert_called_once_with(message_parser.parse.return_value)
+        if msg_type == BLOOD_TEST_MSG:
+            assert is_test_result == True
+        else:
+            assert is_test_result == False
 
 def test_run_missing_msh(message_parser):
     message_parser.parse = MagicMock(return_value={})  # no MSH

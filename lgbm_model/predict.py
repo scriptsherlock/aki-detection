@@ -1,7 +1,8 @@
 import pandas as pd
 import joblib
 # from constants import *
-from model import aki_algo_features
+from lgbm_model.model import aki_algo_features
+from utils import read_csv
 from pathlib import Path
 import time
 
@@ -14,10 +15,15 @@ class InferenceEngine:
         print("Labs CSV path:", self.labs_csv_path)
         print("Exists:", self.labs_csv_path.exists())
 
-        self.art = joblib.load("artifacts.pkl")
+        self.art = joblib.load("lgbm_model/artifacts.pkl")
 
-    def predict(self, mrn, age, sex):
+    def predict(self, patient_data):
         
+        mrn = patient_data['mrn']
+        age = patient_data['age']
+        sex = patient_data['sex']
+        print(mrn, age, sex)
+
         model = self.art["model"]
         # model.set_params(n_jobs=1)
         thr = self.art["threshold"]
@@ -25,10 +31,11 @@ class InferenceEngine:
         print(thr, oof_f3)
 
         # Load labs history
-        labs = pd.read_csv(self.labs_csv_path, parse_dates=["date"])
+        labs = read_csv(self.labs_csv_path)
 
         labs["date"] = pd.to_datetime(labs["date"], format="%Y%m%d%H%M%S")
         labs_mrn = labs[labs["mrn"] == mrn]
+        labs_mrn.loc[:, "result"] = labs_mrn["result"].astype(float)
 
         if labs_mrn.empty:
             raise ValueError(f"No creatinine history for MRN {mrn}")
@@ -64,7 +71,8 @@ class InferenceEngine:
         # Predict
         proba = model.predict_proba(X_one)[0, 1]
         pred = "y" if proba >= thr else "n"
-        return pred, proba, mrn, latest_test_date
+        hl7_timestamp = latest_test_date.strftime("%Y%m%d%H%M%S")
+        return pred, proba, mrn, hl7_timestamp
 
 # # =========================
 # # MAIN (test harness)
