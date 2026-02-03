@@ -1,10 +1,22 @@
 FROM ubuntu:noble
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -yq install python3-pip python3-venv
-COPY simulator.py /simulator/
-COPY simulator_test.py /simulator/
+
+# Copying files
+# COPY simulator.py message_parser.py constants.py /simulator/
+# COPY simulator_test.py /simulator/
+COPY *.py /simulator/
+COPY requirements.txt /simulator/
+COPY tests/ /simulator/tests/
+
+# Create python environment
 WORKDIR /simulator
 RUN python3 -m venv /simulator
-RUN /simulator/bin/python3 simulator_test.py
+RUN /simulator/bin/pip3 install -r requirements.txt
+
+# Run tests
+RUN /simulator/bin/pytest tests/
+# RUN /simulator/bin/python3 simulator_test.py
+
 COPY messages.mllp /data/
 EXPOSE 8440
 EXPOSE 8441
