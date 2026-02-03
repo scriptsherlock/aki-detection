@@ -30,7 +30,7 @@ with open(input_csv, newline="", encoding="utf-8") as infile, \
 
             if date_val and result_val:
                 dt = datetime.strptime(date_val, "%Y-%m-%d %H:%M:%S")
-                formatted_date = dt.strftime("%Y%m%d%H%M")
+                formatted_date = dt.strftime("%Y%m%d%H%M%S")
                 writer.writerow([mrn, formatted_date, result_val])
 
             i += 1
