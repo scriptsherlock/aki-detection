@@ -6,7 +6,9 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -yq install python3
 # COPY simulator_test.py /simulator/
 COPY *.py /simulator/
 COPY requirements.txt /simulator/
+COPY lgbm_model/ /simulator/lgbm_model
 COPY tests/ /simulator/tests/
+COPY db/ /simulator/db/
 
 # Create python environment
 WORKDIR /simulator
@@ -20,5 +22,7 @@ RUN /simulator/bin/pytest tests/
 COPY messages.mllp /data/
 EXPOSE 8440
 EXPOSE 8441
-ENTRYPOINT ["/simulator/bin/python3", "/simulator/simulator.py"]
-CMD ["--messages=/data/messages.mllp"]
+# ENTRYPOINT ["/simulator/bin/python3", "/simulator/simulator.py"]
+# CMD ["--messages=/data/messages.mllp"]
+ENTRYPOINT ["/simulator/bin/python3", "/simulator/main.py"]
+CMD ["--port=7435"]
