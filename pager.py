@@ -3,6 +3,8 @@ import urllib.error
 import os
 import http
 import sys
+from dotenv import load_dotenv
+load_dotenv()
 
 def page(mrn: int, timestamp: str) -> bool:
     # Pager Address of format localhost:1234
