@@ -1,6 +1,5 @@
 import pandas as pd
 import joblib
-# from constants import *
 from lgbm_model.model import aki_algo_features
 from utils import read_csv
 from pathlib import Path
@@ -49,11 +48,8 @@ class InferenceEngine:
         labs_mrn = labs_mrn.sort_values("date", ascending=False)
         # Latest (trigger) test for this MRN
         latest_test_date = labs_mrn.iloc[0]["date"]
-        # latest_test_value = labs_mrn.iloc[0]["test_result"]
 
-        MAX_HISTORY = 10
-        # for i, (_, r) in enumerate(labs_mrn.iterrows(), start=1):
-        for i, (_, r) in enumerate(labs_mrn.head(MAX_HISTORY).iterrows(), start=1):
+        for i, (_, r) in enumerate(labs_mrn.iterrows()):
             row[f"creatinine_date_{i}"] = r["date"]
             row[f"creatinine_result_{i}"] = r["result"]
         patient_df = pd.DataFrame([row])
@@ -74,24 +70,6 @@ class InferenceEngine:
         hl7_timestamp = latest_test_date.strftime("%Y%m%d%H%M%S")
         return pred, proba, mrn, hl7_timestamp
 
-# # =========================
-# # MAIN (test harness)
-# # =========================
-# if __name__ == "__main__":
-
-#     engine = InferenceEngine()
-#     t0 = time.time()
-
-#     pred, proba, mrn, latest_test_date = engine.predict(mrn=129102877,age=32,sex="M")
-#     t1 = time.time()
-    
-#     print(f"Inference time: {(t1 - t0)*1000:.2f} ms")
-#     hl7_ts = latest_test_date.strftime("%Y%m%d%H%M%S")
-
-#     print(f"MRN: {mrn}")
-#     print(f"AKI prediction: {pred}")
-#     print(f"Probability: {proba:.4f}")
-#     print(f"Latest test: {hl7_ts}")
 
 
 
