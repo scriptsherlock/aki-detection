@@ -5,6 +5,7 @@ import time
 from listener import receive_mllp_message
 from message_parser import MessageParser
 from lgbm_model.predict import InferenceEngine
+from pager import page
 
 def send_ack(sock):
     ack_message=(
@@ -34,6 +35,7 @@ def run_client(port: int):
                 pred, proba, mrn, latest_test_date = inference_engine.predict(patient_data)
                 if pred == 'y':
                     # TODO: PAGE HERE
+                    page(mrn, latest_test_date)
                     print(f'{mrn},{latest_test_date}')
                 end_time = time.time()
                 # print(f'Time taken for inference: {end_time - start_time} seconds')
