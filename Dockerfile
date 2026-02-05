@@ -4,7 +4,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -yq install python3
 # Copying files
 # COPY simulator.py message_parser.py constants.py /simulator/
 # COPY simulator_test.py /simulator/
-COPY *.py /simulator/
+COPY src/*.py /simulator/
 COPY requirements.txt /simulator/
 COPY lgbm_model/ /simulator/lgbm_model
 COPY tests/ /simulator/tests/

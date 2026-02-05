@@ -7,7 +7,7 @@ from tempfile import NamedTemporaryFile
 from unittest.mock import patch
 
 
-from utils import read_csv, write_to_csv, append_csv_row, calculate_age
+from src.utils import read_csv, write_to_csv, append_csv_row, calculate_age
 
 def test_read_csv_file_not_found():
     filepath = "random.csv"
