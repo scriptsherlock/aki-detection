@@ -1,48 +1,51 @@
 import pandas as pd
 import joblib
-from lgbm_model.model import aki_algo_features
-# from utils import read_csvc
-from pathlib import Path
-import time
 import logging
 import sqlite3
+from pathlib import Path
+
+from lgbm_model.model import aki_algo_features
 
 logger = logging.getLogger(__name__)
-class InferenceEngine:
 
+
+class InferenceEngine:
     def __init__(self):
         base_dir = Path(__file__).resolve().parent.parent
-        # self.labs_csv_path = base_dir / "db" / "results_history.csv"
         self.db_path = base_dir / "db" / "hospital.db"
-        logger.info("Using DB: %s", self.db_path)
+
         if not self.db_path.exists():
             raise FileNotFoundError(f"Database not found at {self.db_path}")
 
-        # logger.info("Base dir:", base_dir)
-        # logger.info("Labs CSV path:", self.labs_csv_path)
-        # logger.info("Exists:", self.labs_csv_path.exists())
+        logger.info("Using DB: %s", self.db_path)
 
+        # Persistent SQLite connection (speedup)
+        self.conn = sqlite3.connect(self.db_path, check_same_thread=False)
+
+        # Load model artifacts once
         self.art = joblib.load("lgbm_model/artifacts.pkl")
+
+        # Configure model
+        self.model = self.art["model"]
+        self.model.set_params(n_jobs=1)
+
+        self.threshold = self.art["threshold"]
 
     def _load_labs_for_mrn(self, mrn: str) -> pd.DataFrame:
         """
-        Load creatinine history for a single MRN from SQLite
+        Load recent creatinine history for a single MRN from SQLite
         """
-        conn = sqlite3.connect(self.db_path)
-
-        try:
-            labs = pd.read_sql(
-                """
-                SELECT mrn, date, result
-                FROM results_history
-                WHERE mrn = ?
-                ORDER BY date DESC
-                """,
-                conn,
-                params=(mrn,),
-            )
-        finally:
-            conn.close()
+        labs = pd.read_sql(
+            """
+            SELECT date, result
+            FROM results_history
+            WHERE mrn = ?
+            ORDER BY date DESC
+            LIMIT 10
+            """,
+            self.conn,
+            params=(mrn,),
+        )
 
         if labs.empty:
             raise ValueError(f"No creatinine history for MRN {mrn}")
@@ -53,42 +56,28 @@ class InferenceEngine:
         return labs
 
     def predict(self, patient_data):
-        
-        mrn = patient_data['mrn']
-        age = patient_data['age']
-        sex = patient_data['sex']
+        mrn = patient_data["mrn"]
+        age = patient_data["age"]
+        sex = patient_data["sex"]
 
-        model = self.art["model"]
-        model.set_params(n_jobs=1)
-        thr = self.art["threshold"]
-        oof_f3 = self.art["oof_f3"]
-
-        # Load labs history
-        # labs = read_csv(self.labs_csv_path)
-
-        # labs["date"] = pd.to_datetime(labs["date"], format="%Y%m%d%H%M%S")
-        # labs_mrn = labs[labs["mrn"] == mrn]
-        # labs_mrn.loc[:, "result"] = labs_mrn["result"].astype(float)
-
-        # if labs_mrn.empty:
-        #     raise ValueError(f"No creatinine history for MRN {mrn}")
-
-        # Load labs from DB
+        # Load labs
         labs_mrn = self._load_labs_for_mrn(mrn)
-        
-        # Build 1-row patient dataframe
+
+        dates = labs_mrn["date"].values
+        results = labs_mrn["result"].values
+
+        latest_test_date = pd.to_datetime(dates[0])
+
+        # Build single-row feature dict
         row = {
             "age": age,
             "sex": sex,
         }
 
-        labs_mrn = labs_mrn.sort_values("date", ascending=False)
-        # Latest (trigger) test for this MRN
-        latest_test_date = labs_mrn.iloc[0]["date"]
+        for i in range(len(dates)):
+            row[f"creatinine_date_{i}"] = dates[i]
+            row[f"creatinine_result_{i}"] = results[i]
 
-        for i, (_, r) in enumerate(labs_mrn.iterrows()):
-            row[f"creatinine_date_{i}"] = r["date"]
-            row[f"creatinine_result_{i}"] = r["result"]
         patient_df = pd.DataFrame([row])
 
         # Match training preprocessing
@@ -102,11 +91,8 @@ class InferenceEngine:
             raise ValueError("All engineered features are NaN")
 
         # Predict
-        proba = model.predict_proba(X_one)[0, 1]
-        pred = "y" if proba >= thr else "n"
+        proba = self.model.predict_proba(X_one)[0, 1]
+        pred = "y" if proba >= self.threshold else "n"
+
         hl7_timestamp = latest_test_date.strftime("%Y%m%d%H%M%S")
         return pred, proba, mrn, hl7_timestamp
-
-
-
-
