@@ -52,7 +52,6 @@ def discharge_patient(mrn: str):
         )
 
 def insert_result(mrn: str, date: str, result: str):
-    print(DB_PATH)
     with get_conn() as conn:
         conn.execute(
             """
