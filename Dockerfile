@@ -19,4 +19,4 @@ RUN /venv/bin/pytest tests/
 EXPOSE 8440
 EXPOSE 8441
 
-ENTRYPOINT ["/venv/bin/python3", "/venv/main.py"]
+ENTRYPOINT ["/venv/bin/python3", "/src/main.py"]
