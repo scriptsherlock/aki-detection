@@ -1,9 +1,11 @@
+import logging
 import pandas as pd
 
 from constants import (ADMIT_MSG, DISCHARGE_MSG, BLOOD_TEST_MSG, PATIENTS_DB_PATH, 
     RESULTS_HISTORY_FIELDS, RESULTS_HISTORY_DB_PATH)
 from utils import read_csv, write_to_csv, append_csv_row, calculate_age
 
+logger = logging.getLogger(__name__)
 class MessageParser:
 
     def __init__(self):
@@ -57,15 +59,17 @@ class MessageParser:
             patients_data = pd.concat([patients_data, pd.DataFrame([new_entry])], ignore_index=True)
 
         write_to_csv(patients_data, PATIENTS_DB_PATH)
+        logger.info(f'Admitted patient {new_entry["mrn"]}')
 
     def discharge_patient(self, parsed_message: dict) -> None:
         patients_data = read_csv(PATIENTS_DB_PATH)
         mrn = parsed_message['PID'][3]
         if mrn not in patients_data['mrn'].values:
-            print(f'Patient with mrn {mrn} does not exist in our records!')
+            logger.error(f'Patient with mrn {mrn} does not exist in our records!')
         else:
             patients_data.loc[patients_data['mrn'] == mrn, 'admitted'] = '0'
         write_to_csv(patients_data, PATIENTS_DB_PATH) 
+        logger.info(f'Discharged patient {mrn}')
 
     def blood_test_result(self, parsed_message: dict) -> tuple[str, str, str]:
 
@@ -85,5 +89,6 @@ class MessageParser:
         patient = patients_data.loc[patients_data['mrn'] == mrn].iloc[0]
         sex = patient['sex']
         age = calculate_age(patient['dob'])
+        logger.info(f'Predicting aki for patient {mrn}')
         return {'mrn': mrn, 'sex': sex, 'age': age}
 

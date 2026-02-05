@@ -10,9 +10,9 @@ class InferenceEngine:
     def __init__(self):
         base_dir = Path(__file__).resolve().parent.parent
         self.labs_csv_path = base_dir / "db" / "results_history.csv"
-        print("Base dir:", base_dir)
-        print("Labs CSV path:", self.labs_csv_path)
-        print("Exists:", self.labs_csv_path.exists())
+        logging.info("Base dir:", base_dir)
+        logging.info("Labs CSV path:", self.labs_csv_path)
+        logging.info("Exists:", self.labs_csv_path.exists())
 
         self.art = joblib.load("lgbm_model/artifacts.pkl")
 
@@ -21,13 +21,11 @@ class InferenceEngine:
         mrn = patient_data['mrn']
         age = patient_data['age']
         sex = patient_data['sex']
-        print(mrn, age, sex)
 
         model = self.art["model"]
         # model.set_params(n_jobs=1)
         thr = self.art["threshold"]
         oof_f3 = self.art["oof_f3"]
-        print(thr, oof_f3)
 
         # Load labs history
         labs = read_csv(self.labs_csv_path)
