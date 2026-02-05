@@ -101,7 +101,7 @@ class InferenceEngine:
 
         # Predict
         proba = self.model.predict_proba(X_one)[0, 1]
-        pred = "y" if proba >= self.thr else "n"
+        pred = "y" if proba >= self.threshold else "n"
         hl7_timestamp = latest_test_date.strftime("%Y%m%d%H%M%S")
         return pred, proba, mrn, hl7_timestamp
 
