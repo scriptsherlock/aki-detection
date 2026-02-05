@@ -18,7 +18,7 @@ class InferenceEngine:
         if not self.db_path.exists():
             raise FileNotFoundError(f"Database not found at {self.db_path}")
 
-        logger.info("Base dir:", base_dir)
+        # logger.info("Base dir:", base_dir)
         # logger.info("Labs CSV path:", self.labs_csv_path)
         # logger.info("Exists:", self.labs_csv_path.exists())
 
