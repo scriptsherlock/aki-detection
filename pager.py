@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 def page(mrn: int, timestamp: str) -> bool:
     # Pager Address of format localhost:1234
     # Contains localhost and port number
-    pager_address = os.getenv("localhost:8441")
+    pager_address = os.getenv("PAGER_ADDRESS")
 
     data = f"{mrn},{timestamp}"
     data = data.encode("ascii")
