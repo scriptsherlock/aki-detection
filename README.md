@@ -37,9 +37,6 @@ The system consists of the following components :
 ```
 python simulator.py --messages=messages.mllp
 ```
-By default
-    - MLLP server runs on port 8440
-    - Pager service runs on port 8441
 - Run the client
 ```
 export MLLP_ADDRESS=localhost:8440
