@@ -12,7 +12,8 @@ from pager import page
 
 logging.basicConfig(
     level=logging.INFO,
-    format="%(levelname)s | %(name)s | %(message)s",
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S"
 )
 logger = logging.getLogger(__name__)
 
@@ -44,27 +45,28 @@ def run_client():
     message_parser = MessageParser()
     inference_engine = InferenceEngine()
 
-    run_time = time.time()
+    message_counter = 0
+    alerts_counter = 0
+
+    start_time = time.time()
 
     while True:
         try:
-            start_time = time.time()
             raw_bytes=receive_mllp_message(sock)
             send_ack(sock)
+            message_counter += 1
             raw_message=raw_bytes.decode("utf-8")
             is_test_result, patient_data = message_parser.run(raw_message)
             if is_test_result:
-                infer_start=time.perf_counter()
                 pred, proba, mrn, latest_test_date = inference_engine.predict(patient_data)
-                infer_end=time.perf_counter()
-                logger.info(f"[TIMING] Inference:{(infer_end-infer_start):.4f}s\n")
                 if pred == 'y':
-                    # TODO: PAGE HERE
+                    alerts_counter += 1
                     page_async(mrn, latest_test_date)
                     logger.info(f'Paging patient {mrn} for positive AKI.')
 
-                end_time = time.time()
-                logger.info(f'Time taken for inference: {end_time - start_time} seconds')
+            if message_counter % 500 == 0:
+                logger.info(f'Message processed: {message_counter}, Alerts: {alerts_counter}')
+                alerts_counter = 0
         except ConnectionError:
             logger.error("[INFO] Simulator closed connection")
             break
@@ -72,7 +74,9 @@ def run_client():
             logger.exception(f"Value occured.")
             continue
 
-    logger.info(f'Total run time: {time.time() - run_time()}seconds')
+    end_time = time.time()
+    logger.info(f'Messages processed: {message_counter}, Alerts: {alerts_counter}')
+    logger.info(f'Total run time: {end_time - start_time}seconds')
     
 
 if __name__ == "__main__":
