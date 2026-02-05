@@ -48,28 +48,21 @@ def run_client():
     message_counter = 0
     alerts_counter = 0
 
-    run_time = time.time()
+    start_time = time.time()
 
     while True:
         try:
-            start_time = time.time()
             raw_bytes=receive_mllp_message(sock)
             send_ack(sock)
             message_counter += 1
             raw_message=raw_bytes.decode("utf-8")
             is_test_result, patient_data = message_parser.run(raw_message)
             if is_test_result:
-                infer_start=time.perf_counter()
                 pred, proba, mrn, latest_test_date = inference_engine.predict(patient_data)
-                infer_end=time.perf_counter()
-                logger.info(f"Inference Timing :{(infer_end-infer_start):.4f}s")
                 if pred == 'y':
                     alerts_counter += 1
                     page_async(mrn, latest_test_date)
                     logger.info(f'Paging patient {mrn} for positive AKI.')
-
-                end_time = time.time()
-                logger.info(f'End to end: {end_time - start_time} seconds')
 
             if message_counter % 500 == 0:
                 logger.info(f'Message processed: {message_counter}, Alerts: {alerts_counter}')
@@ -81,8 +74,9 @@ def run_client():
             logger.exception(f"Value occured.")
             continue
 
+    end_time = time.time()
     logger.info(f'Messages processed: {message_counter}, Alerts: {alerts_counter}')
-    logger.info(f'Total run time: {time.time() - run_time()}seconds')
+    logger.info(f'Total run time: {end_time - start_time}seconds')
     
 
 if __name__ == "__main__":
