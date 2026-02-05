@@ -11,8 +11,14 @@ class FakeSocket:
     Fake socket to simulate how a real TCP socket behaves.
     """
     def __init__(self,chunks):
+        # List of byte chunks to return on recv()
         self.chunks=chunks
     def recv(self,bufsize):
+        """
+        Simulate socket.recv() behaviour.
+        Returns:
+            bytes: Next chunk of data or empty bytes if no data remains.
+        """
         if self.chunks:
             return self.chunks.pop(0)
         return b""
@@ -46,8 +52,8 @@ class MessageListenerTest(unittest.TestCase):
         self.assertEqual(result, hl7)
     def test_tcp_fragmentation_is_handled(self):
         """
-        The listener should correctly handle messages
-        arriving in multiple TCP chunks
+        Verify that the listener should correctly handle messages
+        arriving in multiple TCP packets.
         """
         hl7 =b"MSH|TEST|MESSAGE"
         mllp=build_mllp(hl7)
@@ -68,4 +74,5 @@ class MessageListenerTest(unittest.TestCase):
             receive_mllp_message(sock)
         
 if __name__ == "__main__":
+    # Allows the test file to be run directly
     unittest.main()
