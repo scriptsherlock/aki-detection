@@ -31,12 +31,13 @@ The system consists of the following components :
     - `scikit-learn` 
     - `lightgbm` 
     - `pytest`
+    - `python-dotenv`
 ## Running Locally (with Simulator)
 - Start the Simulator
 ```
 python simulator.py --messages=messages.mllp
 ```
-By default:
+By default
     - MLLP server runs on port 8440
     - Pager service runs on port 8441
 - Run the client
