@@ -15,15 +15,18 @@ def receive_mllp_message(sock) -> bytes:
         - end block
         - carriage return
         removed."""
+    # Buffer to accumulate incoming TCP data
     buffer = b""
 
     # Read until end of block is seen
     while MLLP_END_BLOCK not in buffer:
         chunk=sock.recv(1024)
+        # If recv returns empty bytes, the connection was closed prematurely
         if not chunk:
             raise ConnectionError(
             "Socket closed before full message received"
             )
+        # Append received bytes to buffer
         buffer+=chunk
     # Find framing explicitly
     start= buffer.find(MLLP_START_BLOCK)
