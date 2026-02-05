@@ -1,8 +1,7 @@
 import sqlite3
 from contextlib import contextmanager
 
-
-DB_PATH = "db/hospital.db"
+from constants import DB_PATH
 
 @contextmanager
 def get_conn():
