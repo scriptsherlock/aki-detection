@@ -54,7 +54,6 @@ docker run \
     -e MLLP_ADDRESS=localhost:7435 \
     -e PAGER_ADDRESS=localhost:8441 \
     coursework3
-
 ```
 ## Running Unit Tests
 This project includes unit tests to verify the correctness of key components.
