@@ -2,6 +2,7 @@ import os
 import socket
 import argparse
 import time
+import threading
 import logging
 
 from listener import receive_mllp_message
@@ -14,6 +15,15 @@ logging.basicConfig(
     format="%(levelname)s | %(name)s | %(message)s",
 )
 logger = logging.getLogger(__name__)
+
+def page_async(mrn, timestamp):
+    def _run():
+        try:
+            page(mrn,timestamp)
+        except Exception as e:
+            print(f"[Warn] Pager Failer: {e}")
+    t=threading.Thread(target=_run,daemon=True)
+    t.start()
 
 def send_ack(sock):
     ack_message=(
@@ -40,14 +50,19 @@ def run_client():
         try:
             start_time = time.time()
             raw_bytes=receive_mllp_message(sock)
-            raw_message=raw_bytes.decode("utf-8")
             send_ack(sock)
+            raw_message=raw_bytes.decode("utf-8")
             is_test_result, patient_data = message_parser.run(raw_message)
             if is_test_result:
+                infer_start=time.perf_counter()
                 pred, proba, mrn, latest_test_date = inference_engine.predict(patient_data)
+                infer_end=time.perf_counter()
+                logger.info(f"[TIMING] Inference:{(infer_end-infer_start):.4f}s\n")
                 if pred == 'y':
+                    # TODO: PAGE HERE
+                    page_async(mrn, latest_test_date)
                     logger.info(f'Paging patient {mrn} for positive AKI.')
-                    page(mrn, latest_test_date)
+
                 end_time = time.time()
                 logger.info(f'Time taken for inference: {end_time - start_time} seconds')
         except ConnectionError:
