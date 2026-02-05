@@ -1,8 +1,7 @@
 import sqlite3
 from contextlib import contextmanager
 
-
-DB_PATH = "db/hospital.db"
+from constants import DB_PATH
 
 @contextmanager
 def get_conn():
@@ -53,6 +52,7 @@ def discharge_patient(mrn: str):
         )
 
 def insert_result(mrn: str, date: str, result: str):
+    print(DB_PATH)
     with get_conn() as conn:
         conn.execute(
             """
