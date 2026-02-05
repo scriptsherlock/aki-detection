@@ -25,4 +25,3 @@ EXPOSE 8441
 # ENTRYPOINT ["/simulator/bin/python3", "/simulator/simulator.py"]
 # CMD ["--messages=/data/messages.mllp"]
 ENTRYPOINT ["/simulator/bin/python3", "/simulator/main.py"]
-CMD ["--port=7435"]

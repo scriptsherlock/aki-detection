@@ -1,3 +1,4 @@
+import os 
 import socket
 import argparse
 import time
@@ -15,10 +16,13 @@ def send_ack(sock):
     framed_ack=b"\x0b"+ack_message.encode("utf-8")+b"\x1c\x0d"
     sock.sendall(framed_ack)
 
-def run_client(port: int):
+def run_client():
+    mllp_address = os.getenv("MLLP_ADDRESS", "localhost:7435")
+    host, port = mllp_address.split(":")
+    port = int(port)
     sock=socket.socket(socket.AF_INET,socket.SOCK_STREAM)
-    sock.connect(("localhost",port))
-    print(f"[INFO] Connected to simulator on port {port}")
+    sock.connect((host,port))
+    print(f"[INFO] Connected to simulator on {mllp_address}")
     
     message_parser = MessageParser()
     inference_engine = InferenceEngine()
@@ -45,8 +49,5 @@ def run_client(port: int):
     
 
 if __name__ == "__main__":
-    parser=argparse.ArgumentParser()
-    parser.add_argument("--port",type=int,required=True)
-    args=parser.parse_args()
-    run_client(args.port)
+    run_client()
 
