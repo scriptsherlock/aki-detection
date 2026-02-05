@@ -62,7 +62,7 @@ def test_append_csv_row_file_not_found():
         append_csv_row(filepath, row, fieldnames)
 
 def test_calculate_age():
-    with patch("utils.date") as mock_date:
+    with patch("src.utils.date") as mock_date:
         mock_date.today.return_value = date(2026, 5, 1)
         mock_date.side_effect = lambda *args, **kwargs: date(*args, **kwargs)  # so date(...) still works
 
