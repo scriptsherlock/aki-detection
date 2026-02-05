@@ -5,10 +5,10 @@ import time
 import threading
 import logging
 
-from .listener import receive_mllp_message
-from .message_parser import MessageParser
-from .lgbm_model.predict import InferenceEngine
-from .pager import page
+from listener import receive_mllp_message
+from message_parser import MessageParser
+from lgbm_model.predict import InferenceEngine
+from pager import page
 
 logging.basicConfig(
     level=logging.INFO,

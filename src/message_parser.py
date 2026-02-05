@@ -1,9 +1,9 @@
 import logging
 import pandas as pd
 
-from .constants import ADMIT_MSG, DISCHARGE_MSG, BLOOD_TEST_MSG
-from .db_utils import get_patient, upsert_patient, discharge_patient, insert_result
-from .utils import calculate_age
+from constants import ADMIT_MSG, DISCHARGE_MSG, BLOOD_TEST_MSG
+from db_utils import get_patient, upsert_patient, discharge_patient, insert_result
+from utils import calculate_age
 
 logger = logging.getLogger(__name__)
 class MessageParser:
