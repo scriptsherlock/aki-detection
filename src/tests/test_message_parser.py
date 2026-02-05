@@ -2,21 +2,21 @@ import pandas as pd
 import pytest
 from unittest.mock import patch, MagicMock
 
-from constants import ADMIT_MSG, DISCHARGE_MSG, BLOOD_TEST_MSG, RESULTS_HISTORY_DB_PATH, RESULTS_HISTORY_FIELDS
-from message_parser import MessageParser
-from utils import read_csv, write_to_csv
+# from constants import ADMIT_MSG, DISCHARGE_MSG, BLOOD_TEST_MSG, RESULTS_HISTORY_DB_PATH, RESULTS_HISTORY_FIELDS
+# from message_parser import MessageParser
+# from utils import read_csv, write_to_csv
 
-admit_msg = "MSH|^~\\&|SIMULATION|SOUTH RIVERSIDE|||202401201630||ADT^A01|||2.5\r"
-admit_msg += "PID|1||478237423||ELIZABETH HOLMES||19840203|F\r"
-admit_msg += "NK1|1|SUNNY BALWANI|PARTNER\r"
+# admit_msg = "MSH|^~\\&|SIMULATION|SOUTH RIVERSIDE|||202401201630||ADT^A01|||2.5\r"
+# admit_msg += "PID|1||478237423||ELIZABETH HOLMES||19840203|F\r"
+# admit_msg += "NK1|1|SUNNY BALWANI|PARTNER\r"
 
-discharge_msg = "MSH|^~\\&|SIMULATION|SOUTH RIVERSIDE|||202401221000||ADT^A03|||2.5\r"
-discharge_msg += "PID|1||478237423\r"
+# discharge_msg = "MSH|^~\\&|SIMULATION|SOUTH RIVERSIDE|||202401221000||ADT^A03|||2.5\r"
+# discharge_msg += "PID|1||478237423\r"
 
-blood_test_msg = "MSH|^~\\&|SIMULATION|SOUTH RIVERSIDE|||202401201800||ORU^R01|||2.5\r"
-blood_test_msg += "PID|1||478237423\r"
-blood_test_msg += "OBR|1||||||202401202243\r"
-blood_test_msg += "OBX|1|SN|CREATININE||103.4\r"
+# blood_test_msg = "MSH|^~\\&|SIMULATION|SOUTH RIVERSIDE|||202401201800||ORU^R01|||2.5\r"
+# blood_test_msg += "PID|1||478237423\r"
+# blood_test_msg += "OBR|1||||||202401202243\r"
+# blood_test_msg += "OBX|1|SN|CREATININE||103.4\r"
 
 @pytest.fixture
 def message_parser():

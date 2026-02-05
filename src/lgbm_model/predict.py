@@ -12,17 +12,15 @@ class InferenceEngine:
 
     def __init__(self):
         base_dir = Path(__file__).resolve().parent.parent
-        # self.labs_csv_path = base_dir / "db" / "results_history.csv"
         self.db_path = base_dir / "db" / "hospital.db"
         logger.info("Using DB: %s", self.db_path)
         if not self.db_path.exists():
             raise FileNotFoundError(f"Database not found at {self.db_path}")
-
-        # logger.info("Base dir:", base_dir)
-        # logger.info("Labs CSV path:", self.labs_csv_path)
-        # logger.info("Exists:", self.labs_csv_path.exists())
-
+        
         self.art = joblib.load("lgbm_model/artifacts.pkl")
+        self.model = self.art["model"]
+        self.model.set_params(n_jobs=1)
+        self.threshold = self.art["threshold"]
 
     def _load_labs_for_mrn(self, mrn: str) -> pd.DataFrame:
         """
@@ -53,30 +51,17 @@ class InferenceEngine:
         return labs
 
     def predict(self, patient_data):
-        
+        """
+        Predicts AKI for the patient based on latest blood test result.
+        """
         mrn = patient_data['mrn']
         age = patient_data['age']
         sex = patient_data['sex']
 
-        model = self.art["model"]
-        model.set_params(n_jobs=1)
-        thr = self.art["threshold"]
-        oof_f3 = self.art["oof_f3"]
-
-        # Load labs history
-        # labs = read_csv(self.labs_csv_path)
-
-        # labs["date"] = pd.to_datetime(labs["date"], format="%Y%m%d%H%M%S")
-        # labs_mrn = labs[labs["mrn"] == mrn]
-        # labs_mrn.loc[:, "result"] = labs_mrn["result"].astype(float)
-
-        # if labs_mrn.empty:
-        #     raise ValueError(f"No creatinine history for MRN {mrn}")
-
         # Load labs from DB
         labs_mrn = self._load_labs_for_mrn(mrn)
         
-        # Build 1-row patient dataframe
+        # Build patient dataframe
         row = {
             "age": age,
             "sex": sex,
@@ -102,11 +87,10 @@ class InferenceEngine:
             raise ValueError("All engineered features are NaN")
 
         # Predict
-        proba = model.predict_proba(X_one)[0, 1]
-        pred = "y" if proba >= thr else "n"
+        proba = self.model.predict_proba(X_one)[0, 1]
+        pred = "y" if proba >= self.threshold else "n"
         hl7_timestamp = latest_test_date.strftime("%Y%m%d%H%M%S")
         return pred, proba, mrn, hl7_timestamp
-
 
 
 
