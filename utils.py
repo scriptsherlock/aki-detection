@@ -2,7 +2,8 @@ import csv
 from datetime import date
 import os
 import pandas as pd 
-
+import threading
+csv_lock=threading.Lock()
 def read_csv(filepath: str) -> pd.DataFrame:
     if not os.path.isfile(filepath):
         raise FileNotFoundError(f"CSV file {filepath} not found.")
@@ -13,15 +14,16 @@ def write_to_csv(data: pd.DataFrame, filepath: str) -> None:
     dirpath = os.path.dirname(filepath)
     if dirpath:
         os.makedirs(dirpath, exist_ok=True)
-    data.to_csv(filepath, mode='w', header=True, index=False)
+    with csv_lock: 
+        data.to_csv(filepath, mode='w', header=True, index=False)
 
 def append_csv_row(filepath: str, row: dict, fieldnames: list[str]) -> None:
     if not os.path.isfile(filepath):
         raise FileNotFoundError(f"CSV file {filepath} not found.")
-
-    with open(filepath, mode='a', newline='', encoding='utf-8') as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writerow(row)
+    with csv_lock:
+        with open(filepath, mode='a', newline='', encoding='utf-8') as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writerow(row)
 
 def calculate_age(dob: str) -> int:
     if len(dob) != 8 or not dob.isdigit():

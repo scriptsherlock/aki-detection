@@ -2,12 +2,20 @@ import os
 import socket
 import argparse
 import time
-
+import threading
 from listener import receive_mllp_message
 from message_parser import MessageParser
 from lgbm_model.predict import InferenceEngine
 from pager import page
 
+def page_async(mrn, timestamp):
+    def _run():
+        try:
+            page(mrn,timestamp)
+        except Exception as e:
+            print(f"[Warn] Pager Failer: {e}")
+    t=threading.Thread(target=_run,daemon=True)
+    t.start()
 def send_ack(sock):
     ack_message=(
         "MSH|^~\\&|||||||ACk\r"
@@ -31,15 +39,18 @@ def run_client():
         try:
             start_time = time.time()
             raw_bytes=receive_mllp_message(sock)
+            send_ack(sock)
             raw_message=raw_bytes.decode("utf-8")
             print("[INFO] msg received")
-            send_ack(sock)
             is_test_result, patient_data = message_parser.run(raw_message)
             if is_test_result:
+                infer_start=time.perf_counter()
                 pred, proba, mrn, latest_test_date = inference_engine.predict(patient_data)
+                infer_end=time.perf_counter()
+                print(f"[TIMING] Inference:{(infer_end-infer_start):.4f}s\n")
                 if pred == 'y':
                     # TODO: PAGE HERE
-                    page(mrn, latest_test_date)
+                    page_async(mrn, latest_test_date)
                     print(f'{mrn},{latest_test_date}')
                 end_time = time.time()
                 # print(f'Time taken for inference: {end_time - start_time} seconds')
