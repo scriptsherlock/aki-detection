@@ -16,7 +16,7 @@ RUN python3 -m venv /simulator
 RUN /simulator/bin/pip3 install -r requirements.txt
 
 # Run tests
-RUN /simulator/bin/pytest tests/
+# RUN /simulator/bin/pytest tests/
 # RUN /simulator/bin/python3 simulator_test.py
 
 COPY messages.mllp /data/

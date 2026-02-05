@@ -1,43 +1,80 @@
 import pandas as pd
 import joblib
 from lgbm_model.model import aki_algo_features
-from utils import read_csv
+# from utils import read_csvc
 from pathlib import Path
 import time
+import logging
+import sqlite3
 
+logger = logging.getLogger(__name__)
 class InferenceEngine:
 
     def __init__(self):
         base_dir = Path(__file__).resolve().parent.parent
-        self.labs_csv_path = base_dir / "db" / "results_history.csv"
-        print("Base dir:", base_dir)
-        print("Labs CSV path:", self.labs_csv_path)
-        print("Exists:", self.labs_csv_path.exists())
+        # self.labs_csv_path = base_dir / "db" / "results_history.csv"
+        self.db_path = base_dir / "db" / "hospital.db"
+        logger.info("Using DB: %s", self.db_path)
+        if not self.db_path.exists():
+            raise FileNotFoundError(f"Database not found at {self.db_path}")
+
+        # logger.info("Base dir:", base_dir)
+        # logger.info("Labs CSV path:", self.labs_csv_path)
+        # logger.info("Exists:", self.labs_csv_path.exists())
 
         self.art = joblib.load("lgbm_model/artifacts.pkl")
+
+    def _load_labs_for_mrn(self, mrn: str) -> pd.DataFrame:
+        """
+        Load creatinine history for a single MRN from SQLite
+        """
+        conn = sqlite3.connect(self.db_path)
+
+        try:
+            labs = pd.read_sql(
+                """
+                SELECT mrn, date, result
+                FROM results_history
+                WHERE mrn = ?
+                ORDER BY date DESC
+                """,
+                conn,
+                params=(mrn,),
+            )
+        finally:
+            conn.close()
+
+        if labs.empty:
+            raise ValueError(f"No creatinine history for MRN {mrn}")
+
+        labs["date"] = pd.to_datetime(labs["date"], format="%Y%m%d%H%M%S")
+        labs["result"] = labs["result"].astype(float)
+
+        return labs
 
     def predict(self, patient_data):
         
         mrn = patient_data['mrn']
         age = patient_data['age']
         sex = patient_data['sex']
-        print(mrn, age, sex)
 
         model = self.art["model"]
-        # model.set_params(n_jobs=1)
+        model.set_params(n_jobs=1)
         thr = self.art["threshold"]
         oof_f3 = self.art["oof_f3"]
-        print(thr, oof_f3)
 
         # Load labs history
-        labs = read_csv(self.labs_csv_path)
+        # labs = read_csv(self.labs_csv_path)
 
-        labs["date"] = pd.to_datetime(labs["date"], format="%Y%m%d%H%M%S")
-        labs_mrn = labs[labs["mrn"] == mrn]
-        labs_mrn.loc[:, "result"] = labs_mrn["result"].astype(float)
+        # labs["date"] = pd.to_datetime(labs["date"], format="%Y%m%d%H%M%S")
+        # labs_mrn = labs[labs["mrn"] == mrn]
+        # labs_mrn.loc[:, "result"] = labs_mrn["result"].astype(float)
 
-        if labs_mrn.empty:
-            raise ValueError(f"No creatinine history for MRN {mrn}")
+        # if labs_mrn.empty:
+        #     raise ValueError(f"No creatinine history for MRN {mrn}")
+
+        # Load labs from DB
+        labs_mrn = self._load_labs_for_mrn(mrn)
         
         # Build 1-row patient dataframe
         row = {
