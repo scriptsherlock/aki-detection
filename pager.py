@@ -4,7 +4,10 @@ import os
 import http
 import sys
 from dotenv import load_dotenv
+import logging
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 def page(mrn: int, timestamp: str) -> bool:
     # Pager Address of format localhost:1234
@@ -21,5 +24,5 @@ def page(mrn: int, timestamp: str) -> bool:
         )
         return response.status == http.HTTPStatus.OK
     except urllib.error.URLError as e:
-        print(f"Failed to page {data}: {e.reason}", file=sys.stderr)
+        logger.error(f"Failed to page {data}: {e.reason}")
         return False
