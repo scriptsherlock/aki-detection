@@ -55,10 +55,12 @@ docker run \
     -e PAGER_ADDRESS=localhost:8441 \
     coursework3
 ```
-
-
-
-
+## Running Unit Tests
+This project includes unit tests to verify the correctness of key components.
+-  To run the unit tests:
+```
+pytest tests
+```
 
 ## Group members
 - Ashmita Panesar (ap1625)
