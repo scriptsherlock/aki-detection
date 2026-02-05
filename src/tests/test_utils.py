@@ -7,7 +7,7 @@ from tempfile import NamedTemporaryFile
 from unittest.mock import patch
 
 
-from src.utils import read_csv, write_to_csv, append_csv_row, calculate_age
+from utils import read_csv, write_to_csv, append_csv_row, calculate_age
 
 def test_read_csv_file_not_found():
     filepath = "random.csv"
@@ -62,7 +62,7 @@ def test_append_csv_row_file_not_found():
         append_csv_row(filepath, row, fieldnames)
 
 def test_calculate_age():
-    with patch("src.utils.date") as mock_date:
+    with patch("utils.date") as mock_date:
         mock_date.today.return_value = date(2026, 5, 1)
         mock_date.side_effect = lambda *args, **kwargs: date(*args, **kwargs)  # so date(...) still works
 

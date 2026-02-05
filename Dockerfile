@@ -6,9 +6,9 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -yq install python3
 # COPY simulator_test.py /simulator/
 COPY src/*.py /simulator/
 COPY requirements.txt /simulator/
-COPY lgbm_model/ /simulator/lgbm_model
-COPY tests/ /simulator/tests/
-COPY db/ /simulator/db/
+COPY src/lgbm_model/ /simulator/lgbm_model
+COPY src/tests/ /simulator/tests/
+COPY src/db/ /simulator/db/
 
 # Create python environment
 WORKDIR /simulator
@@ -16,10 +16,10 @@ RUN python3 -m venv /simulator
 RUN /simulator/bin/pip3 install -r requirements.txt
 
 # Run tests
-# RUN /simulator/bin/pytest tests/
-# RUN /simulator/bin/python3 simulator_test.py
+RUN /simulator/bin/pytest tests/
+RUN /simulator/bin/python3 simulator_test.py
 
-COPY messages.mllp /data/
+COPY src/messages.mllp /data/
 EXPOSE 8440
 EXPOSE 8441
 # ENTRYPOINT ["/simulator/bin/python3", "/simulator/simulator.py"]

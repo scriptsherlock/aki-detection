@@ -2,9 +2,9 @@ import pandas as pd
 import pytest
 from unittest.mock import patch, MagicMock
 
-from src.constants import ADMIT_MSG, DISCHARGE_MSG, BLOOD_TEST_MSG, RESULTS_HISTORY_DB_PATH, RESULTS_HISTORY_FIELDS
-from src.message_parser import MessageParser
-from src.utils import read_csv, write_to_csv
+from constants import ADMIT_MSG, DISCHARGE_MSG, BLOOD_TEST_MSG, RESULTS_HISTORY_DB_PATH, RESULTS_HISTORY_FIELDS
+from message_parser import MessageParser
+from utils import read_csv, write_to_csv
 
 admit_msg = "MSH|^~\\&|SIMULATION|SOUTH RIVERSIDE|||202401201630||ADT^A01|||2.5\r"
 admit_msg += "PID|1||478237423||ELIZABETH HOLMES||19840203|F\r"

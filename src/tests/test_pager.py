@@ -1,6 +1,6 @@
 import unittest
 import os
-from src.pager import page
+from pager import page
 import threading
 import http
 from http.server import BaseHTTPRequestHandler, HTTPServer
