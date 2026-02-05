@@ -59,7 +59,7 @@ class InferenceEngine:
         sex = patient_data['sex']
 
         model = self.art["model"]
-        # model.set_params(n_jobs=1)
+        model.set_params(n_jobs=1)
         thr = self.art["threshold"]
         oof_f3 = self.art["oof_f3"]
 
