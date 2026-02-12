@@ -225,15 +225,20 @@ def main():
     against an F3 threshhold of 0.95
     """
 
-    train = pd.read_csv("/data/training.csv")
-    test  = pd.read_csv("/data/test.csv")
+    train = pd.read_csv("training.csv")
+    test  = pd.read_csv("test.csv")
 
     # Check if required columns exist (age, sex, creatinine_*)
-    assert "age" in train.columns, "Missing column: age"
-    assert "sex" in train.columns, "Missing column: sex"
-    assert "aki" in train.columns, "Missing column: aki"
-    assert any(c.startswith("creatinine_date_") for c in train.columns), "No creatinine_date_* columns found"
-    assert any(c.startswith("creatinine_result_") for c in train.columns), "No creatinine_result_* columns found"
+    required_cols = ["age", "sex", "aki"]
+    for col in required_cols:
+        if col not in train.columns:
+            raise ValueError(f"Missing column: {col}")
+
+    if not any(c.startswith("creatinine_date_") for c in train.columns):
+        raise ValueError("No creatinine_date_* columns found")
+
+    if not any(c.startswith("creatinine_result_") for c in train.columns):
+        raise ValueError("No creatinine_result_* columns found")
 
     # Label/AKI (y/n)
     y = train["aki"].map({"n": 0, "y": 1}).astype(int)
@@ -250,7 +255,7 @@ def main():
 
     model, thr, oof_f3 = lgbm_clf_cv(X_train, y, n_splits=10, seed=42)
 
-    joblib.dump({"model": model, "threshold": thr, "oof_f3": oof_f3}, "/data/artifacts.pkl")
+    #joblib.dump({"model": model, "threshold": thr, "oof_f3": oof_f3}, "/data/artifacts.pkl")
 
     if oof_f3 < MIN_EXPECTED_OOF_F3:
         raise SystemExit(
@@ -266,7 +271,7 @@ def main():
     test_pred = np.where(test_pred == 1, "y", "n")
     
     out = pd.DataFrame({"aki": test_pred})
-    out.to_csv("/data/aki.csv", index=False)
+    out.to_csv("aki.csv", index=False)
     print("\nSaved: /data/aki.csv")
 
 if __name__ == "__main__":
