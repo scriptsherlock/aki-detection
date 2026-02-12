@@ -225,8 +225,8 @@ def main():
     against an F3 threshhold of 0.95
     """
 
-    train = pd.read_csv("training.csv")
-    test  = pd.read_csv("test.csv")
+    train = pd.read_csv("/data/training.csv")
+    test  = pd.read_csv("/data/test.csv")
 
     # Check if required columns exist (age, sex, creatinine_*)
     required_cols = ["age", "sex", "aki"]
@@ -255,7 +255,7 @@ def main():
 
     model, thr, oof_f3 = lgbm_clf_cv(X_train, y, n_splits=10, seed=42)
 
-    #joblib.dump({"model": model, "threshold": thr, "oof_f3": oof_f3}, "/data/artifacts.pkl")
+    joblib.dump({"model": model, "threshold": thr, "oof_f3": oof_f3}, "/data/artifacts.pkl")
 
     if oof_f3 < MIN_EXPECTED_OOF_F3:
         raise SystemExit(
@@ -271,7 +271,7 @@ def main():
     test_pred = np.where(test_pred == 1, "y", "n")
     
     out = pd.DataFrame({"aki": test_pred})
-    out.to_csv("aki.csv", index=False)
+    out.to_csv("/data/aki.csv", index=False)
     print("\nSaved: /data/aki.csv")
 
 if __name__ == "__main__":
