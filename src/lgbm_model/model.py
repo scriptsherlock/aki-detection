@@ -229,11 +229,16 @@ def main():
     test  = pd.read_csv("/data/test.csv")
 
     # Check if required columns exist (age, sex, creatinine_*)
-    assert "age" in train.columns, "Missing column: age"
-    assert "sex" in train.columns, "Missing column: sex"
-    assert "aki" in train.columns, "Missing column: aki"
-    assert any(c.startswith("creatinine_date_") for c in train.columns), "No creatinine_date_* columns found"
-    assert any(c.startswith("creatinine_result_") for c in train.columns), "No creatinine_result_* columns found"
+    required_cols = ["age", "sex", "aki"]
+    for col in required_cols:
+        if col not in train.columns:
+            raise ValueError(f"Missing column: {col}")
+
+    if not any(c.startswith("creatinine_date_") for c in train.columns):
+        raise ValueError("No creatinine_date_* columns found")
+
+    if not any(c.startswith("creatinine_result_") for c in train.columns):
+        raise ValueError("No creatinine_result_* columns found")
 
     # Label/AKI (y/n)
     y = train["aki"].map({"n": 0, "y": 1}).astype(int)
