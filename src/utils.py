@@ -25,7 +25,7 @@ def parse_arguments() -> argparse.Namespace:
     args = parser.parse_args()
     return args
 
-def send_ack(sock):
+def send_ack(sock) -> None:
     """
     Send an HL7 acknowledgment (ACK) message over a socket.
     """

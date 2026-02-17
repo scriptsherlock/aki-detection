@@ -4,13 +4,25 @@ from datetime import datetime
 import logging
 import os
 import sqlite3
+from typing import Optional, Dict
 
 from constants import DB_PATH, HISTORY_LOADED_FLAG
 
 logger = logging.getLogger(__name__)
 
 @contextmanager
-def get_conn():
+def get_conn() -> sqlite3.Connection:
+    """
+    Context manager for a SQLite database connection.
+
+    Opens a connection to DB_PATH, sets row factory to sqlite3.Row,
+    commits changes when the context exits, and closes the connection.
+
+    Returns
+    -------
+    sqlite3.Connection
+        An active SQLite connection.
+    """
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     try:
@@ -19,7 +31,10 @@ def get_conn():
     finally:
         conn.close()
 
-def create_tables():
+def create_tables() -> None:
+    """
+    Create database tables if they do not exist.
+    """
     with get_conn() as conn:
         conn.executescript("""
         CREATE TABLE IF NOT EXISTS patients (
@@ -39,7 +54,23 @@ def create_tables():
         );
         """)
 
-def load_history_from_csv(history_path: str):
+def load_history_from_csv(history_path: str) -> None:
+    """
+    Load historical creatinine results from a CSV into the database.
+
+    This function inserts all patient results into the `results_history`
+    table and creates a flag file to indicate the CSV has been loaded.
+
+    Parameters
+    ----------
+    history_path : str
+        Path to the historical CSV file.
+
+    Raises
+    ------
+    FileNotFoundError
+        If the CSV file does not exist at the specified path.
+    """
     if not os.path.exists(history_path):
         logger.error(f"No file found at {history_path}")
         raise FileNotFoundError(f"The history file was not found at {history_path}")
@@ -74,7 +105,18 @@ def load_history_from_csv(history_path: str):
         f.write("successfully loaded!")
 
 
-def initialise_db(history_path: str):
+def initialise_db(history_path: str) -> None:
+    """
+    Initialize the database and optionally load historical CSV data.
+
+    Creates tables if they do not exist and loads CSV data only if
+    the HISTORY_LOADED_FLAG does not exist.
+
+    Parameters
+    ----------
+    history_path : str
+        Path to the historical CSV file.
+    """
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     create_tables()
 
@@ -86,7 +128,20 @@ def initialise_db(history_path: str):
         logger.info(f'Historical data already loaded. Skipping data load.')
     logger.info(f'DB initialization complete.')
 
-def get_patient(mrn: str):
+def get_patient(mrn: str)-> Optional[sqlite3.Row]:
+    """
+    Retrieve a patient record by MRN.
+
+    Parameters
+    ----------
+    mrn : str
+        Medical record number of the patient.
+
+    Returns
+    -------
+    Optional[sqlite3.Row]
+        The patient record as a sqlite3.Row if found, else None.
+    """
     with get_conn() as conn:
         return conn.execute(
             "SELECT * FROM patients WHERE mrn = ?",
@@ -94,7 +149,10 @@ def get_patient(mrn: str):
         ).fetchone()
 
 
-def upsert_patient(data: dict):
+def upsert_patient(data: Dict[str, Any]) -> None:
+    """
+    Insert a new patient record or update an existing one.
+    """
     with get_conn() as conn:
         conn.execute(
             """
@@ -116,14 +174,34 @@ def upsert_patient(data: dict):
         )
 
 
-def discharge_patient(mrn: str):
+def discharge_patient(mrn: str) -> None:
+    """
+    Discharge a patient by setting 'admitted' to 0.
+
+    Parameters
+    ----------
+    mrn : str
+        Medical record number of the patient.
+    """
     with get_conn() as conn:
         conn.execute(
             "UPDATE patients SET admitted = 0 WHERE mrn = ?",
             (mrn,),
         )
 
-def insert_result(mrn: str, date: str, result: str):
+def insert_result(mrn: str, date: str, result: str) -> None:
+    """
+    Insert a creatinine test result for a patient.
+
+    Parameters
+    ----------
+    mrn : str
+        Medical record number of the patient.
+    date : str
+        Test date in '%Y%m%d%H%M%S' format.
+    result : str
+        Test result value.
+    """
     with get_conn() as conn:
         conn.execute(
             """
