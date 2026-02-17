@@ -1,20 +1,16 @@
+import logging
 import os 
 import socket
-import argparse
 import time
 import threading
-import logging
 
+from db_utils import initialise_db
+from lgbm_model.predict import InferenceEngine
 from listener import receive_mllp_message
 from message_parser import MessageParser
-from lgbm_model.predict import InferenceEngine
 from pager import page
+from utils import setup_logging, parse_arguments, send_ack
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S"
-)
 logger = logging.getLogger(__name__)
 
 def page_async(mrn, timestamp):
@@ -25,14 +21,6 @@ def page_async(mrn, timestamp):
             print(f"[Warn] Pager Failer: {e}")
     t=threading.Thread(target=_run,daemon=True)
     t.start()
-
-def send_ack(sock):
-    ack_message=(
-        "MSH|^~\\&|||||||ACk\r"
-        "MSA|AA\r"
-    )
-    framed_ack=b"\x0b"+ack_message.encode("utf-8")+b"\x1c\x0d"
-    sock.sendall(framed_ack)
 
 def run_client():
     mllp_address = os.getenv("MLLP_ADDRESS", "localhost:7435")
@@ -77,8 +65,15 @@ def run_client():
     end_time = time.time()
     logger.info(f'Messages processed: {message_counter}, Alerts: {alerts_counter}')
     logger.info(f'Total run time: {end_time - start_time}seconds')
-    
+
+def main():
+    setup_logging()
+    args = parse_arguments()
+
+    initialise_db(history_path=args.history)
+    run_client()
 
 if __name__ == "__main__":
-    run_client()
+    main()
+    
 
