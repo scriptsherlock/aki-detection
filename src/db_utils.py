@@ -4,7 +4,7 @@ from datetime import datetime
 import logging
 import os
 import sqlite3
-from typing import Optional, Dict
+from typing import Optional, Dict, Any
 
 from constants import DB_PATH, HISTORY_LOADED_FLAG
 
