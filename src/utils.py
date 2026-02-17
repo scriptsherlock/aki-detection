@@ -1,5 +1,5 @@
 import argparse
-from datetime import date
+from datetime import date, datetime
 import logging
 
 def setup_logging() -> None:
@@ -38,4 +38,26 @@ def calculate_age(dob: str) -> int:
     return today.year - birth.year - (
         (today.month, today.day) < (birth.month, birth.day)
     )
+
+def is_float(value: str) -> bool:
+    """
+    Check if a string can be converted to a float.
+    """
+    try:
+        float(value)
+        return True
+    except (ValueError, TypeError):
+        return False
+
+
+def is_valid_HL7_timestamp(date_str: str) -> bool:
+    """
+    Check if a string can be parsed is in a valid HL7 timestamp format
+    """
+    try:
+        format = "%Y%m%d%H%M%S"
+        datetime.strptime(date_str, format)
+        return True
+    except (ValueError, TypeError):
+        return False
 

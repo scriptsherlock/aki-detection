@@ -4,7 +4,7 @@ from typing import Dict, Tuple, Optional, Any
 
 from constants import ADMIT_MSG, DISCHARGE_MSG, BLOOD_TEST_MSG
 from db_utils import get_patient, upsert_patient, discharge_patient, insert_result
-from utils import calculate_age
+from utils import calculate_age, is_float, is_valid_HL7_timestamp
 
 logger = logging.getLogger(__name__)
 class MessageParser:
@@ -110,8 +110,7 @@ class MessageParser:
         patient = get_patient(mrn)
 
         if not patient:
-            logger.error("Patient with mrn %s does not exist", mrn)
-            return
+            raise ValueError(f"Patient with mrn {mrn} not found.")
 
         discharge_patient(mrn)
         logger.info(f'Discharged patient {mrn}')
@@ -140,15 +139,23 @@ class MessageParser:
             If the patient does not exist in the database.
         """
         mrn = parsed_message['PID'][3]
+        date = parsed_message["OBR"][7]
+        result = parsed_message["OBX"][5]
+
+        if not is_float(result):
+            raise ValueError(f"Received blood test result of invalid datatype, it must be float. Incorrect value: {result}")
+        if not is_valid_HL7_timestamp(date):
+            raise ValueError(f"Received blood test timestamp of invalid date format, it must be yyyymmddhhmmss. Incorrect value: {date}")
+
         insert_result(
             mrn=mrn,
-            date=parsed_message["OBR"][7],
-            result=parsed_message["OBX"][5],
+            date=date,
+            result=result,
         )
-        # Fetch patients info
+        
         patient = get_patient(mrn)
         if not patient:
-            raise ValueError(f"Patient with mrn {mrn} not found")
+            raise ValueError(f"Patient with mrn {mrn} not found.")
 
         age = calculate_age(patient["dob"])
         logger.info(f'Predicting aki for patient {mrn}')
