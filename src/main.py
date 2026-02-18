@@ -40,7 +40,6 @@ def connect_with_retry(host,port,retries=5,delay=2):
         except Exception as e:
             logger.warning(f"Connection attempt {attempt} failed: {e} ")
             time.sleep(delay)
-    raise ConnectionError("Failed to connect after retries.")
     #If we reach here all retries failed
     raise ConnectionError(
         f"Failed to connect to {host}:{port} after {retries} attempts"
