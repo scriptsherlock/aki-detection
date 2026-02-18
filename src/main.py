@@ -9,8 +9,7 @@ from listener import receive_mllp_message
 from message_parser import MessageParser
 from lgbm_model.predict import InferenceEngine
 from pager import page
-alert_counter=0
-alert_lock=threading.Lock()
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
@@ -44,6 +43,7 @@ def connect_with_retry(host,port,retries=5,delay=2):
     raise ConnectionError(
         f"Failed to connect to {host}:{port} after {retries} attempts"
     )
+    
 # ----------------------------
 # ACK
 # ----------------------------
@@ -58,7 +58,6 @@ def send_ack(sock):
 # Worker Thread
 # ----------------------------
 def worker_loop(message_queue):
-    global alert_counter
     parser=MessageParser()
     inference_engine=InferenceEngine()
     while True:
@@ -71,15 +70,11 @@ def worker_loop(message_queue):
                 inf_end=time.time()
                 logger.info(f"[TIMING] Inference: {inf_end - inf_start:.4f}s")
                 if pred=='y':
-                    end_time = time.time()
-                    latency = end_time - received_time
-                    logger.info(f"[LATENCY] End to end: {latency:.3f}s")
-
                     page_async(mrn,latest_test_date)
                     logger.info(f"Paging patient {mrn} for positive AKI")
-                    
-                    with alert_lock:
-                        alert_counter+=1
+                    end_time=time.time()
+                    latency=end_time-received_time
+                    logger.info(f"[LATENCY] End to end: {latency:.3f}s")
         except Exception:
             logger.exception("Error processing message")
         finally:
@@ -115,17 +110,14 @@ def run_client():
                 logger.info(f"Queue size: {message_queue.qsize()},"
                             f"Active workers: {threading.active_count()}")
                 if message_counter % 500 == 0:
-                    with alert_lock:
-                        logger.info(
-                            f"Messages processed: {message_counter}, "
-                            f"Alerts: {alert_counter}"
-                        )
-            except (ConnectionError, TimeoutError) as e:
-                logger.warning(f"Connection issue detected: {e}. Reconnecting...")
-                try:
-                    sock.close ()
-                except Exception:
-                    pass
+                    logger.info(f"Messages processed: {message_counter}")
+            except socket.timeout:
+                logger.debug("Idle timeout - no messages received")
+                continue
+
+            except (ConnectionResetError, BrokenPipeError, ConnectionError, OSError) as e:
+                logger.warning(f"Connection lost: {e}. Reconnecting...")
+                sock.close()
                 sock = connect_with_retry(host, port)
             except Exception:
                 logger.exception("Unexpected error in listener loop")
@@ -133,12 +125,10 @@ def run_client():
         logger.info("Shutting down gracefully")
     finally:          
         end_time = time.time()
-        with alert_lock:
-            logger.info(
-                f"Total messages processed: {message_counter}, "
-                f"Total alerts: {alert_counter}"
-            )
+        logger.info(f"Total messages processed: {message_counter}") 
         logger.info(f"Total run time: {end_time - start_time: .2f}s")
 if __name__ == "__main__":
     run_client()
+
+
 
