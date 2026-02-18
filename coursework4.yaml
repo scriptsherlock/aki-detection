@@ -14,21 +14,21 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: aki-detection
+  name: aki-detection-metrics
   namespace: peace
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: aki-detection
+      app: aki-detection-metrics
   template:
     metadata:
       labels:
-        app: aki-detection
+        app: aki-detection-metrics
     spec:
       containers:
       - name: aki-detection
-        image: imperialswemlsspring2026.azurecr.io/coursework4-peace
+        image: imperialswemlsspring2026.azurecr.io/coursework4-peace-metrics
         # Replace this with the correct command for your solution
         command: ["/venv/bin/python3"]
         args:

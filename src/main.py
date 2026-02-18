@@ -1,3 +1,6 @@
+from prometheus_client import Counter, Histogram, start_http_server
+import signal
+import sys
 import os 
 import socket
 import argparse
@@ -17,11 +20,32 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# ---- Prometheus metrics ----
+messages_received = Counter(
+    "messages_received_total",
+    "Total number of HL7 messages received"
+)
+blood_results_received = Counter(
+    "blood_results_received_total",
+    "Total number of blood test results received"
+)
+
+aki_positive_predictions = Counter(
+    "aki_positive_predictions_total",
+    "Total number of positive AKI predictions"
+)
+
+pager_failures = Counter(
+    "pager_failures_total",
+    "Total number of pager request failures"
+)
+
 def page_async(mrn, timestamp):
     def _run():
         try:
             page(mrn,timestamp)
         except Exception as e:
+            pager_failures.inc()
             print(f"[Warn] Pager Failer: {e}")
     t=threading.Thread(target=_run,daemon=True)
     t.start()
@@ -53,13 +77,16 @@ def run_client():
     while True:
         try:
             raw_bytes=receive_mllp_message(sock)
+            messages_received.inc()
             send_ack(sock)
             message_counter += 1
             raw_message=raw_bytes.decode("utf-8")
             is_test_result, patient_data = message_parser.run(raw_message)
             if is_test_result:
+                blood_results_received.inc()
                 pred, proba, mrn, latest_test_date = inference_engine.predict(patient_data)
                 if pred == 'y':
+                    aki_positive_predictions.inc()
                     alerts_counter += 1
                     page_async(mrn, latest_test_date)
                     logger.info(f'Paging patient {mrn} for positive AKI.')
@@ -80,5 +107,6 @@ def run_client():
     
 
 if __name__ == "__main__":
+    start_http_server(8000)
     run_client()
 
