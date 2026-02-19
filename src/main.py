@@ -28,9 +28,11 @@ def page_async(mrn, timestamp):
 # ----------------------------
 # Connection Retry
 # ----------------------------
-def connect_with_retry(host, port, delay=4, max_total_time=75):
+def connect_with_retry(host, port, max_total_time=60):
     start_time = time.time()
     attempt = 0
+    base_delay = 4       # first retry after 4 seconds
+    max_delay = 32       # cap delay
 
     while True:
         attempt += 1
@@ -49,13 +51,16 @@ def connect_with_retry(host, port, delay=4, max_total_time=75):
                     f"Unable to connect after {elapsed:.1f}s. Giving up."
                 )
                 raise ConnectionError(
-                    "Failed to reconnect within 75 seconds."
+                    "Failed to reconnect within 60 seconds."
                 )
+
+            delay = min(base_delay * (2 ** (attempt - 1)), max_delay)
 
             logger.warning(
                 f"Connection attempt {attempt} failed: {e}. "
                 f"Retrying in {delay}s..."
             )
+
             time.sleep(delay)
     
 # ----------------------------
@@ -143,5 +148,6 @@ def run_client():
         logger.info(f"Total run time: {end_time - start_time: .2f}s")
 if __name__ == "__main__":
     run_client()
+
 
 
