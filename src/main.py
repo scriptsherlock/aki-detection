@@ -3,21 +3,18 @@ import signal
 import sys
 import os 
 import socket
-import argparse
 import time
 import threading
 import logging
 import queue
+
+from db_utils import initialise_db
+from lgbm_model.predict import InferenceEngine
 from listener import receive_mllp_message
 from message_parser import MessageParser
-from lgbm_model.predict import InferenceEngine
 from pager import page
+from utils import setup_logging, parse_arguments, send_ack
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S"
-)
 logger = logging.getLogger(__name__)
 
 # ---- Prometheus metrics ----
@@ -129,6 +126,7 @@ def worker_loop(message_queue):
         finally:
             message_queue.task_done()
 
+
 def run_client():
     mllp_address = os.getenv("MLLP_ADDRESS", "localhost:7435")
     host, port = mllp_address.split(":")
@@ -177,6 +175,16 @@ def run_client():
         end_time = time.time()
         logger.info(f"Total messages processed: {message_counter}") 
         logger.info(f"Total run time: {end_time - start_time: .2f}s")
-if __name__ == "__main__":
+
+def main():
+    setup_logging()
+    args = parse_arguments()
+
     start_http_server(8000)
-    run_client()
+    initialise_db(history_path=args.history)
+    run_client()  
+
+
+if __name__ == "__main__":
+    main()
+

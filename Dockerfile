@@ -6,7 +6,6 @@ COPY src/*.py /src/
 COPY requirements.txt /src/
 COPY src/lgbm_model/ /src/lgbm_model
 COPY src/tests/ /src/tests/
-COPY src/db/ /src/db/
 
 # Create python environment
 WORKDIR /src

@@ -124,7 +124,8 @@ def test_discharge_nonexistent_patient(mock_get_patient, mock_discharge, message
         "PID": ["PID", "1", "", "999"],
     }
 
-    message_parser.discharge_patient(parsed_msg)
+    with pytest.raises(ValueError):
+        message_parser.discharge_patient(parsed_msg)
 
     mock_get_patient.assert_called_once_with("999")
     mock_discharge.assert_not_called()
@@ -183,3 +184,22 @@ def test_blood_test_result_invalid_patient(mock_insert_result, mock_get_patient,
         result="103.4",
     )
 
+@patch("message_parser.get_patient")
+@patch("message_parser.insert_result")
+def test_blood_test_result_invalid_data_received(mock_insert_result, mock_get_patient, message_parser):
+    mock_get_patient.return_value = None
+
+    parsed_msg = {
+        "MSH": ["MSH", "", "", "", "", "", "", "", BLOOD_TEST_MSG],
+        "PID": ["PID", "1", "", "123"],
+        "OBR": ["OBR", "", "", "", "", "", "", "202401202243"],
+        "OBX": ["OBX", "", "", "", "", "not a float"],
+    }
+
+    with pytest.raises(ValueError):
+        message_parser.blood_test_result(parsed_msg)
+
+    parsed_msg["OBX"][5] = 2
+    parsed_msg["OBR"][7] = "20240112"
+    with pytest.raises(ValueError):
+        message_parser.blood_test_result(parsed_msg)
