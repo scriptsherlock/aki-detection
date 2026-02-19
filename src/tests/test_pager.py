@@ -43,10 +43,11 @@ class PagerTest(unittest.TestCase):
         Tests that pager fails with a faulty localhost port
         """
         os.environ["PAGER_ADDRESS"] = "localhost:1"
-        output = page(1, "abc")
+        with self.assertRaises(ConnectionError):
+            page(1, "abc")
+
         if self.prev_pager_address is not None:
             os.environ["PAGER_ADDRESS"] = self.prev_pager_address
-        self.assertFalse(output)
 
     def test_works_on_correct_pager_address(self):
         """
