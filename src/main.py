@@ -62,7 +62,11 @@ def connect_with_retry(host, port, max_total_time=60):
             )
 
             time.sleep(delay)
-    
+    raise ConnectionError("Failed to connect after retries.")
+    #If we reach here all retries failed
+    raise ConnectionError(
+        f"Failed to connect to {host}:{port} after {retries} attempts"
+    )
 # ----------------------------
 # ACK
 # ----------------------------
