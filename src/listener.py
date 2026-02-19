@@ -1,5 +1,5 @@
 # listener.py
-
+import socket
 MLLP_START_BLOCK= b"\x0b"       #0x0b
 MLLP_END_BLOCK= b"\x1c"         #0x1c
 MLLP_CARRIAGE_RETURN= b"\x0d"   #0x0d
@@ -20,20 +20,26 @@ def receive_mllp_message(sock) -> bytes:
 
     # Read until end of block is seen
     while MLLP_END_BLOCK not in buffer:
-        chunk=sock.recv(1024)
-        # If recv returns empty bytes, the connection was closed prematurely
-        if not chunk:
-            raise ConnectionError(
-            "Socket closed before full message received"
-            )
-        # Append received bytes to buffer
-        buffer+=chunk
+        try:
+            chunk=sock.recv(1024)
+            if not chunk:
+                raise ConnectionError(
+                "Socket closed before full message received"
+                )
+            # Append received bytes to buffer
+            buffer+=chunk
+        except socket.timeout:
+            raise TimeoutError("Timed out waiting for MLLP message")
+        except ConnectionResetError:
+            raise ConnectionError("Connection reset by peer")
+            
     # Find framing explicitly
     start= buffer.find(MLLP_START_BLOCK)
     end=buffer.find(MLLP_END_BLOCK)
-    
-    if start != 0:
+    if start == -1:
         raise ValueError("Missing start block (0x0b)")
+    if start != 0:
+        raise ValueError("Start block not at position 0 ")
     if end == -1:
         raise ValueError("Missing end block (0x1c)")
     
