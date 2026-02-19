@@ -28,21 +28,35 @@ def page_async(mrn, timestamp):
 # ----------------------------
 # Connection Retry
 # ----------------------------
-def connect_with_retry(host,port,retries=5,delay=2):
-    for attempt in range(1,retries+1):
+def connect_with_retry(host, port, delay=4, max_total_time=75):
+    start_time = time.time()
+    attempt = 0
+
+    while True:
+        attempt += 1
         try:
-            sock=socket.socket(socket.AF_INET,socket.SOCK_STREAM)
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             sock.settimeout(30)
-            sock.connect((host,port))
+            sock.connect((host, port))
             logger.info(f"Connected to simulator on {host}:{port}")
             return sock
+
         except Exception as e:
-            logger.warning(f"Connection attempt {attempt} failed: {e} ")
+            elapsed = time.time() - start_time
+
+            if elapsed >= max_total_time:
+                logger.critical(
+                    f"Unable to connect after {elapsed:.1f}s. Giving up."
+                )
+                raise ConnectionError(
+                    "Failed to reconnect within 75 seconds."
+                )
+
+            logger.warning(
+                f"Connection attempt {attempt} failed: {e}. "
+                f"Retrying in {delay}s..."
+            )
             time.sleep(delay)
-    #If we reach here all retries failed
-    raise ConnectionError(
-        f"Failed to connect to {host}:{port} after {retries} attempts"
-    )
     
 # ----------------------------
 # ACK
@@ -129,6 +143,5 @@ def run_client():
         logger.info(f"Total run time: {end_time - start_time: .2f}s")
 if __name__ == "__main__":
     run_client()
-
 
 
