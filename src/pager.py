@@ -38,4 +38,7 @@ def page(mrn: int, timestamp: str) -> bool:
 
         time.sleep(2)
     
+    raise ConnectionError(
+        "Failed to page server after 5 tries"
+    )
     return False
