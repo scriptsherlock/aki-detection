@@ -35,10 +35,6 @@ def get_conn() -> sqlite3.Connection:
     finally:
         conn.close()
 
-def is_lock_error(e: sqlite3.OperationalError) -> bool:
-    msg = str(e).lower()
-    return "database is locked" in msg or "database is busy" in msg
-
 def with_db_retry(max_retries: int = 5, base_delay: float = 0.5):
     def decorator(func):
         @wraps(func)
