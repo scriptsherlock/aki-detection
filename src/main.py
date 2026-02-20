@@ -126,18 +126,22 @@ def persist_state(message_queue):
         f"and {len(in_flight)} in-flight messages."
     )
 def restore_state(message_queue) :
-    if os.path.exists("/state/queue_backup.pkl"):
-        with open("/state/queue_backup.pkl", "rb") as f :
-            saved_queue = pickle.load(f)
-    for item in saved_queue: 
-        message_queue.put(item)
-    logger.info(f"Restored {len (saved_queue)} queued messages. ")
     if os.path.exists("/state/inflight_backup.pkl"):
         with open("/state/inflight_backup.pkl", "rb") as f:
             saved_inflight = pickle.load(f)
         for item in saved_inflight.values():
             message_queue.put(item)
         logger.info(f"Restored {len(saved_inflight)} in-flight messages.")
+    else:
+        logger.info("No in-flight backup found")
+    if os.path.exists("/state/queue_backup.pkl"):
+        with open("/state/queue_backup.pkl", "rb") as f :
+            saved_queue = pickle.load(f)
+        for item in saved_queue: 
+            message_queue.put(item)
+        logger.info(f"Restored {len (saved_queue)} queued messages. ")
+    else:
+        logger.info("No prev queue state found")
 
 # Worker Thread
 
@@ -181,6 +185,7 @@ def run_client():
     port = int(port)
     
     message_queue=queue.Queue(maxsize=5000)
+    restore_state(message_queue)
     # Start worker thread
     NUM_WORKERS=3
     workers=[]
@@ -221,7 +226,6 @@ def run_client():
         logger.info("Shutting down gracefully")
     finally:    
         logger.info("Waiting for workers to finish : ")
-        message_queue.join()
         persist_state(message_queue)  
         for w in workers:
             w.join(timeout=5)    
