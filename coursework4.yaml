@@ -14,17 +14,17 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: aki-detection-metrics
+  name: aki-detection
   namespace: peace
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: aki-detection-metrics
+      app: aki-detection
   template:
     metadata:
       labels:
-        app: aki-detection-metrics
+        app: aki-detection
     spec:
       containers:
       - name: aki-detection
