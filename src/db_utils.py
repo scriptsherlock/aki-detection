@@ -1,9 +1,12 @@
-from contextlib import contextmanager
 import csv
-from datetime import datetime
 import logging
 import os
+import random
 import sqlite3
+import time
+from contextlib import contextmanager
+from datetime import datetime
+from functools import wraps
 from typing import Optional, Dict, Any
 
 from constants import DB_PATH, HISTORY_LOADED_FLAG
@@ -13,23 +16,59 @@ logger = logging.getLogger(__name__)
 @contextmanager
 def get_conn() -> sqlite3.Connection:
     """
-    Context manager for a SQLite database connection.
-
-    Opens a connection to DB_PATH, sets row factory to sqlite3.Row,
-    commits changes when the context exits, and closes the connection.
-
-    Returns
-    -------
-    sqlite3.Connection
-        An active SQLite connection.
+    Context manager for SQLite connection with WAL mode
+    and concurrency-friendly configuration.
     """
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(
+        DB_PATH,
+        timeout=5,              
+        check_same_thread=False
+    )
+
     conn.row_factory = sqlite3.Row
+
     try:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA busy_timeout = 5000;")
         yield conn
         conn.commit()
     finally:
         conn.close()
+
+def is_lock_error(e: sqlite3.OperationalError) -> bool:
+    msg = str(e).lower()
+    return "database is locked" in msg or "database is busy" in msg
+
+def with_db_retry(max_retries: int = 5, base_delay: float = 0.5):
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            last_exception = None
+
+            for attempt in range(max_retries):
+                try:
+                    return func(*args, **kwargs)
+
+                except sqlite3.OperationalError as e:
+                    last_exception = e
+                    if "database is locked" not in str(e).lower():
+                        break
+
+                    sleep_time = base_delay * (2 ** attempt)
+                    logger.warning(
+                        f"Database locked. Retrying {func.__name__} "
+                        f"(attempt {attempt+1}/{max_retries})"
+                    )
+                    time.sleep(sleep_time)
+
+            # If we reach here, all retries failed
+            logger.error(
+                f"Max retries exceeded for {func.__name__}"
+            )
+            raise last_exception
+
+        return wrapper
+    return decorator
 
 def create_tables() -> None:
     """
@@ -99,7 +138,6 @@ def load_history_from_csv(history_path: str) -> None:
                                 (mrn, formatted_date, result),
                             )
 
-    # Create a simple flag file to indicate CSV was loaded
     os.makedirs(os.path.dirname(HISTORY_LOADED_FLAG), exist_ok=True)
     with open(HISTORY_LOADED_FLAG, "w") as f:
         f.write("successfully loaded!")
@@ -123,12 +161,12 @@ def initialise_db(history_path: str) -> None:
     if not os.path.exists(HISTORY_LOADED_FLAG):
         logger.info(f'Loading data from {history_path} to db.')
         load_history_from_csv(history_path)
-        logger.info(f'Successfully loaded data.')
+        logger.info('Successfully loaded data.')
     else:
-        logger.info(f'Historical data already loaded. Skipping data load.')
-    logger.info(f'DB initialization complete.')
+        logger.info('Historical data already loaded. Skipping data load.')
+    logger.info('DB initialization complete.')
 
-def get_patient(mrn: str)-> Optional[sqlite3.Row]:
+def get_patient(mrn: str) -> Optional[sqlite3.Row]:
     """
     Retrieve a patient record by MRN.
 
@@ -149,6 +187,7 @@ def get_patient(mrn: str)-> Optional[sqlite3.Row]:
         ).fetchone()
 
 
+@with_db_retry()
 def upsert_patient(data: Dict[str, Any]) -> None:
     """
     Insert a new patient record or update an existing one.
@@ -174,6 +213,7 @@ def upsert_patient(data: Dict[str, Any]) -> None:
         )
 
 
+@with_db_retry()
 def discharge_patient(mrn: str) -> None:
     """
     Discharge a patient by setting 'admitted' to 0.
@@ -189,6 +229,8 @@ def discharge_patient(mrn: str) -> None:
             (mrn,),
         )
 
+
+@with_db_retry()
 def insert_result(mrn: str, date: str, result: str) -> None:
     """
     Insert a creatinine test result for a patient.
