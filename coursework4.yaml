@@ -28,7 +28,8 @@ spec:
     spec:
       containers:
       - name: aki-detection
-        image: imperialswemlsspring2026.azurecr.io/coursework4-peace-metrics
+        image: imperialswemlsspring2026.azurecr.io/coursework4-peace-metrics:190226
+        imagePullPolicy: Always
         # Replace this with the correct command for your solution
         command: ["/venv/bin/python3"]
         args:
