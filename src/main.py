@@ -182,7 +182,7 @@ def run_client():
     
     message_queue=queue.Queue(maxsize=5000)
     # Start worker thread
-    NUM_WORKERS=4
+    NUM_WORKERS=3
     workers=[]
     for i in range(NUM_WORKERS):
         worker = threading.Thread(target=worker_loop, args=(message_queue, ), daemon=True)
