@@ -186,6 +186,7 @@ def run_client():
     
     message_queue=queue.Queue(maxsize=5000)
     restore_state(message_queue)
+    logger.info(f"Queue size after restore: {message_queue.qsize()}")
     # Start worker thread
     NUM_WORKERS=3
     workers=[]
