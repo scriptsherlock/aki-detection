@@ -87,8 +87,6 @@ spec:
         volumeMounts:
           - mountPath: "/data"
             name: hospital-history
-          - mountPath: "/state"
-            name: aki-detection-state
         resources:
           requests:
             memory: 256Mi
