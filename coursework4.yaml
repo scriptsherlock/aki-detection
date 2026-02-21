@@ -57,6 +57,30 @@ spec:
           requests:
             memory: 512Mi
             cpu: 250m
+      - name: prometheus
+        image: prom/prometheus:v2.49.1
+        securityContext:
+          runAsUser: 0
+          runAsGroup: 0
+        args:
+          - "--config.file=/etc/prometheus/prometheus.yml"
+          - "--storage.tsdb.path=/state"
+          - "--storage.tsdb.retention.time=6h"
+          - "--storage.tsdb.retention.size=700MB"
+        ports:
+          - containerPort: 9090
+        resources:
+          requests:
+            memory: 300Mi
+            cpu: 100m
+          limits:
+            memory: 500Mi
+            cpu: 500m
+        volumeMounts:
+          - name: aki-detection-state
+            mountPath: /state
+          - name: prometheus-config
+            mountPath: /etc/prometheus
       initContainers:
       - name: copy-hospital-history
         image: imperialswemlsspring2026.azurecr.io/coursework4-history
@@ -74,3 +98,6 @@ spec:
       - name: aki-detection-state
         persistentVolumeClaim:
           claimName: aki-detection-state
+      - name: prometheus-config
+        configMap:
+          name: prometheus-config
