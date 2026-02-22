@@ -1,12 +1,10 @@
 import pandas as pd
-import pytest
 from unittest.mock import patch, MagicMock
 
 from message_parser import MessageParser
 from lgbm_model.predict import InferenceEngine
 import numpy as np
 import pandas as pd
-import sqlite3
 import unittest
 from unittest.mock import MagicMock
 
@@ -24,7 +22,7 @@ class TestParserInference(unittest.TestCase):
             "result": [160, 10000],
         }))
 
-        # Set up Parser and mock patients DB
+        # Set up Parser
         self.message_parser = MessageParser()
 
     @patch("message_parser.calculate_age")
