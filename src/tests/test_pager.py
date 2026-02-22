@@ -1,9 +1,15 @@
 import unittest
+from unittest.mock import patch
+import io
 import os
 from pager import page
 import threading
 import http
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from main import page_async
+import sys
+import time
+import urllib
 
 # Running with coverage:
 # coverage run -m tests.test_pager
@@ -27,18 +33,21 @@ class PagerTest(unittest.TestCase):
     Unit tests for pager
     """
     def setUp(self):
+        # Get pager address information from environment, to change back to later
         self.prev_pager_address = os.getenv("PAGER_ADDRESS")
+        # Set up unused port
         self.pager_port = 18441
-        self.shutdown_poll_interval = 2
 
+        # Create and start dummy pager server, on the aforementioned port
         self.pager_server = http.server.ThreadingHTTPServer(("0.0.0.0", self.pager_port), DummyPagerHandler)
         self.server_thread = threading.Thread(target=self.pager_server.serve_forever, daemon=True)
         self.server_thread.start()
 
+        # Change 
         os.environ["PAGER_ADDRESS"] = f"localhost:{self.pager_port}"
 
-        
-    def test_refuses_faulty_pager_address(self):
+    @patch("time.sleep", return_value=None) # Decrease time.sleep length to speed up test
+    def test_refuses_faulty_pager_address(self, mock_sleep):
         """
         Tests that pager fails with a faulty localhost port
         """
@@ -55,6 +64,25 @@ class PagerTest(unittest.TestCase):
         """
         output = page(1, "abc")
         self.assertTrue(output)
+
+    @patch("urllib.request.urlopen",
+       side_effect=urllib.error.URLError("fail"))
+    @patch("time.sleep", return_value=None) # Decrease time.sleep length to speed up test
+    @patch("builtins.print")
+    def test_pager_retries_paging_multiple_times(self, mock_print, mock_sleep, mock_urlopen):
+        """
+        Tests that the pager attempts paging multiple times before giving up
+        """
+        os.environ["PAGER_ADDRESS"] = "localhost:1"
+
+        thread = page_async(1, "abc")
+        thread.join() # Join thread to ensure no race conditions occur
+
+        # Assert that mock_urlopen was tried 5 times before failure
+        self.assertEqual(mock_urlopen.call_count, 5)
+
+        # Assert that printing the warning to console happened
+        mock_print.assert_called_once()
 
     def tearDown(self):
         if self.pager_server:
