@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import sqlite3
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 class TestInferenceEngine(unittest.TestCase):
 
@@ -29,16 +29,13 @@ class TestInferenceEngine(unittest.TestCase):
             "result": [110.0],
         }))
 
-        # Stub feature engineering
-        import lgbm_model.predict
-        lgbm_model.predict.aki_algo_features = MagicMock(
-            return_value=pd.DataFrame([[1.0]])
-        )
-
-    def test_predict_valid_outputs(self):
+    @patch("lgbm_model.predict.aki_algo_features")
+    def test_predict_valid_outputs(self, mock_aki):
         """
         Check whether the outputs of the predict function are valid
         """
+        mock_aki.return_value = pd.DataFrame([[1.0]])
+
         result = self.engine.predict({
             "mrn": "123",
             "age": 40,
