@@ -46,8 +46,10 @@ class PagerTest(unittest.TestCase):
         # Change 
         os.environ["PAGER_ADDRESS"] = f"localhost:{self.pager_port}"
 
+    @patch("urllib.request.urlopen",
+       side_effect=urllib.error.URLError("fail")) # Guarantee urlopen failure
     @patch("time.sleep", return_value=None) # Decrease time.sleep length to speed up test
-    def test_refuses_faulty_pager_address(self, mock_sleep):
+    def test_refuses_faulty_pager_address(self, mock_sleep, mock_urlopen):
         """
         Tests that pager fails with a faulty localhost port
         """
@@ -66,7 +68,7 @@ class PagerTest(unittest.TestCase):
         self.assertTrue(output)
 
     @patch("urllib.request.urlopen",
-       side_effect=urllib.error.URLError("fail"))
+       side_effect=urllib.error.URLError("fail")) # Guarantee urlopen failure
     @patch("time.sleep", return_value=None) # Decrease time.sleep length to speed up test
     @patch("builtins.print")
     def test_pager_retries_paging_multiple_times(self, mock_print, mock_sleep, mock_urlopen):
@@ -88,6 +90,7 @@ class PagerTest(unittest.TestCase):
         if self.pager_server:
             self.pager_server.shutdown()
             self.server_thread.join()
+            self.pager_server.server_close()
 
         if self.prev_pager_address is not None:
             os.environ["PAGER_ADDRESS"] = self.prev_pager_address
