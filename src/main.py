@@ -19,8 +19,14 @@ logger = logging.getLogger(__name__)
 # Shutdown Handling
 shutdown_event=threading.Event()
 
+received_sigterm = Gauge(
+    "received_sigterm",
+    "Whether or not the system has received SIGTERM (0 = no, 1 = yes)"
+)
+
 def handle_shutdown(signum,frame):
     logger.info("SIGTERM received. Initialising graceful shutdown...")
+    received_sigterm.set(1)
     shutdown_event.set()
 signal.signal(signal.SIGTERM, handle_shutdown)
 signal.signal(signal.SIGINT, handle_shutdown)
@@ -236,6 +242,7 @@ def run_client():
         logger.info(f"Total run time: {end_time - start_time: .2f}s")
 
 def main():
+    received_sigterm.set(0)
     setup_logging()
     args = parse_arguments()
 
